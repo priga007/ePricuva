@@ -173,6 +173,17 @@ label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 button,a,.m{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){input,select,textarea,.i{font-size:16px!important}}
 .sheetBox{overscroll-behavior:contain}
+/* PIN */
+.lock{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:var(--bg);padding:20px env(safe-area-inset-right) calc(20px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+.lock[hidden]{display:none}
+.lockBox{width:min(320px,100%);text-align:center}
+.lockIc{font-size:40px}.lockBox h2{font-size:22px;margin:8px 0 4px}.lockBox p{margin:0 0 14px;color:var(--muted);font-size:14px;min-height:20px}
+.pdots{display:flex;justify-content:center;gap:16px;margin:10px 0 22px}.pdots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--brand)}.pdots i.on{background:var(--brand)}
+.pdots.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.ppad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}
+.ppad button{width:74px;height:74px;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-size:28px;font-weight:600}
+.ppad button:active{background:var(--line)}.ppad button.nb{background:none;border:0;font-size:16px;color:var(--muted)}
+.lockLinks{margin-top:18px;display:flex;flex-direction:column;gap:10px;align-items:center}.lockLinks button{color:var(--brand);font-weight:600;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -197,6 +208,9 @@ button,a,.m{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 <div class="sheet" id="sheet"><div class="sheetBg" data-a="close"></div><div class="sheetBox" id="sheetBox"></div></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB" hidden></button></div>
 <canvas id="fx"></canvas>
+<div class="lock" id="lock" hidden><div class="lockBox"><div class="lockIc">🔒</div><h2 id="lockT">Upiši PIN</h2><p id="lockS"></p><div class="pdots" id="lockDots"></div>
+<div class="ppad" id="lockPad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="nb" data-k="x">Odustani</button><button>0</button><button class="nb" data-k="del">⌫</button></div>
+<div class="lockLinks"><button id="lockForgot">Zaboravio/la sam PIN</button></div></div></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
@@ -227,10 +241,9 @@ const catIcon=c=>(CATS.find(x=>x[0]===c)||[0,'🏢'])[1];
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
 
 /* ---------- podaci (isti format kao prije – postojeći podaci ostaju) ---------- */
-function fresh(){const t=1;return{v:4,
-  config:{building:'Augusta Šenoe 1S',start:'2026-04',opening:0,dueFrom:15,dueTo:20,recurring:[],fees:[{from:'2026-04',fee:50}],apts:[{id:'a1',name:'Car-Penić',from:null},{id:'a2',name:'Prigorac',from:null},{id:'a3',name:'Gvozdanović',from:null}],updatedAt:t},
-  payments:Object.fromEntries(['a1','a2','a3'].flatMap(a=>['2026-04','2026-05'].map(m=>[a+'|'+m,{id:a+'|'+m,apt:a,month:m,amount:50,date:m+'-01',note:'',updatedAt:t}]))),
-  expenses:{},changedAt:0,exportedAt:0}}
+function fresh(){const t=1,st=curM();return{v:4,
+  config:{building:'Moja zgrada',start:st,opening:0,dueFrom:15,dueTo:20,recurring:[],fees:[{from:st,fee:50}],apts:[],updatedAt:t},
+  payments:{},expenses:{},changedAt:0,exportedAt:0}}
 let S,toastLater=null;
 function load(){
   try{const s=localStorage.getItem(KEY);if(s){S=norm(JSON.parse(s));return}}catch(e){}
@@ -413,6 +426,8 @@ function vPostavke(){const c=C();
   <p class="small muted" style="margin-top:0">1. Ovdje stisni <b>Spremi za drugi uređaj</b> i pošalji si datoteku (WhatsApp, mail, Drive…).<br>2. Na drugom uređaju stisni <b>Učitaj s drugog uređaja</b>. Podaci se spajaju – ništa se ne gubi.</p>
   <div class="row"><button class="btn" data-a="export">📤 Spremi za drugi uređaj</button><button class="btn ghost" data-a="import">📥 Učitaj s drugog uređaja</button><button class="btn ghost" data-a="csv">📊 Izvoz u Excel</button></div>
   <p class="small muted">${S.exportedAt?'Zadnje spremanje: '+esc(new Date(S.exportedAt).toLocaleString('hr-HR')):'Još nije spremano.'} Može se učitati i backup iz stare ePričuve.</p></div>
+  <div class="glass card"><h2 style="margin-bottom:6px">🔒 PIN zaštita</h2><p class="small muted" style="margin-top:0">${getPin()?'PIN je uključen. Traži se pri otvaranju i kad se vratiš u aplikaciju nakon više od minute.':'Uključi PIN da nitko tko uzme tvoj mobitel ne može vidjeti ni mijenjati podatke. PIN vrijedi samo na ovom uređaju.'}</p>
+   <div class="row">${getPin()?'<button class="btn ghost" data-a="pinChange">Promijeni PIN</button><button class="btn danger" data-a="pinOff">Isključi PIN</button>':'<button class="btn" data-a="pinSet">Uključi PIN</button>'}</div></div>
   <div class="glass card"><h2 style="margin-bottom:12px">🏢 Zgrada</h2><div class="fg">
    <div class="full"><label class="f">Naziv zgrade</label><input class="i" data-c="building" value="${esc(c.building)}"></div>
    <div><label class="f">Pričuva se vodi od mjeseca</label><select class="i" data-c="start">${range(addM(curM(),-120),addM(curM(),12)).map(k=>`<option value="${k}" ${k===c.start?'selected':''}>${esc(mName(k))}</option>`).join('')}</select></div>
@@ -556,7 +571,35 @@ if(isApp()){const nativePrint=window.print.bind(window);window.print=async funct
   const ok=await saveFile((isR?'Priznanica_':'Izvjestaj_')+slug()+'_'+todayD()+'.html',doc,'text/html');
   if(ok)toast('Otvori datoteku i odaberi Ispis ili Spremi kao PDF');$('printArea').innerHTML=''}}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-load();render();if(toastLater)toast(toastLater);
+/* ---------- PIN (samo na ovom uređaju) ---------- */
+const PINKEY='epricuva_pin';
+const getPin=()=>{try{return localStorage.getItem(PINKEY)}catch(e){return null}};
+async function hashPin(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('epricuva:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'p:'+p}}
+let lk={mode:null,buf:'',first:'',next:null,forgot:0};
+function showLock(mode,next){lk={mode,buf:'',first:'',next:next||null,forgot:0};
+  const T={unlock:['Upiši PIN',''],verify:['Upiši sadašnji PIN',''],set1:['Novi PIN','Izaberi 4 znamenke.'],set2:['Ponovi PIN','Upiši isti PIN još jednom.']}[mode];
+  $('lockT').textContent=T[0];$('lockS').textContent=T[1];$('lockForgot').hidden=mode!=='unlock';$('lockForgot').textContent='Zaboravio/la sam PIN';
+  $('lockPad').querySelector('[data-k="x"]').style.visibility=mode==='unlock'?'hidden':'visible';
+  $('lock').hidden=false;dots()}
+function hideLock(){$('lock').hidden=true;lk.mode=null}
+function dots(){$('lockDots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<lk.buf.length?'on':''}"></i>`).join('')}
+function wrong(msg){const d=$('lockDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');$('lockS').textContent=msg;lk.buf='';setTimeout(dots,250);buzz()}
+async function lockDone(){const h=await hashPin(lk.buf);
+  if(lk.mode==='unlock'){if(h===getPin())hideLock();else wrong('Pogrešan PIN, pokušaj ponovno.');return}
+  if(lk.mode==='verify'){if(h!==getPin()){wrong('Pogrešan PIN.');return}const n=lk.next;if(n==='off'){try{localStorage.removeItem(PINKEY)}catch(e){}hideLock();render();toast('PIN isključen')}else showLock('set1');return}
+  if(lk.mode==='set1'){const f=lk.buf;showLock('set2');lk.first=f;return}
+  if(lk.mode==='set2'){if(lk.buf!==lk.first){showLock('set1');$('lockS').textContent='PIN-ovi se ne podudaraju, pokušaj ponovno.';return}
+    try{localStorage.setItem(PINKEY,h)}catch(e){toast('PIN nije spremljen');hideLock();return}hideLock();render();toast('PIN uključen')}}
+$('lockPad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!lk.mode)return;const k=b.dataset.k||b.textContent.trim();
+  if(k==='x'){hideLock();return}if(k==='del'){lk.buf=lk.buf.slice(0,-1);dots();return}
+  if(/^\d$/.test(k)&&lk.buf.length<4){lk.buf+=k;dots();if(lk.buf.length===4)setTimeout(lockDone,120)}});
+document.addEventListener('keydown',e=>{if(!lk.mode)return;e.stopPropagation();if(/^\d$/.test(e.key)){const b=[...$('lockPad').children].find(x=>x.textContent.trim()===e.key);b&&b.click()}else if(e.key==='Backspace')$('lockPad').querySelector('[data-k="del"]').click()},true);
+$('lockForgot').onclick=()=>{if(!lk.forgot){lk.forgot=1;$('lockS').textContent='PIN se ne može vratiti. Dodirni još jednom za brisanje svih podataka s ovog uređaja, pa učitaj spremljenu datoteku.';$('lockForgot').textContent='Obriši podatke s ovog uređaja';return}
+  try{localStorage.removeItem(KEY);localStorage.removeItem(PINKEY)}catch(e){}location.reload()};
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(getPin()&&!lk.mode&&Date.now()-hiddenAt>60000)showLock('unlock')});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
+  if(a==='pinSet')showLock('set1');else if(a==='pinChange')showLock('verify','change');else if(a==='pinOff')showLock('verify','off')});
+load();render();if(toastLater)toast(toastLater);if(getPin())showLock('unlock');
 </script>
 </body>
 </html>
