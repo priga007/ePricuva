@@ -247,6 +247,7 @@ textarea.code{width:100%;min-height:110px;border:0;border-radius:10px;background
 <script>
 {
 const K='obiteljska-ploca';
+const APPV='2026-12-04 21:00';
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -394,7 +395,7 @@ vise(){
  <div class="g" style="margin-top:22px">${r('kontakti','phone','#FF3B30','Kontakti i hitni brojevi')}${r('clanovi','people','#007AFF','Obitelj',S.members.map(m=>E(m.name)).join(', '))}${r('kopija','save','#8E8E93','Podaci i prijenos','Pošalji na drugi mobitel, kopija')}</div>
  ${S.sample?'<p class="cap" style="margin-top:22px">U aplikaciji su primjeri podataka. Obriši ih kad počneš unositi svoje.</p>':''}
  <button class="btnw red" data-a="reset" style="margin-top:${S.sample?10:22}px">${armed?'Sigurno? Dodirni ponovno':'Obriši sve podatke'}</button>
- <p class="cap">Članovi obitelji ostaju, sve ostalo se briše.</p>`},
+ <p class="cap">Članovi obitelji ostaju, sve ostalo se briše.</p><p class="cap" style="text-align:center;margin-top:24px">Obiteljska ploča · verzija ${APPV.slice(8,10)}.${APPV.slice(5,7)}. ${APPV.slice(11)}</p>`},
 obroci(){
  const w=wdIdx();
  return DS.map((d,i)=>{const m=S.meals[i]||{};return `<div class="meal"><h3>${d}${i===w?'<span>Danas</span>':''}</h3><div class="g"><div class="mi"><label for="ml${i}">Ručak</label><input id="ml${i}" data-meal="${i}" data-k="l" value="${E(m.l)}" placeholder="Upiši…" enterkeyhint="next"></div><div class="mi"><label for="md${i}">Večera</label><input id="md${i}" data-meal="${i}" data-k="d" value="${E(m.d)}" placeholder="Upiši…" enterkeyhint="done"></div></div></div>`}).join('')+
@@ -621,6 +622,9 @@ addEventListener('hashchange',()=>{pick();selDay='';armed=false;closeSheet();ren
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ymd(new Date())!==TODAY)render()});
 pick();render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+/* automatsko osvježavanje: provjeri ima li nove verzije na webu */
+async function checkUpd(){if(location.protocol!=='https:'||!navigator.onLine)return;try{const r=await fetch(location.pathname,{cache:'reload'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('obp-upd')||0}catch(e){}if(Date.now()-last>60000){try{sessionStorage.setItem('obp-upd',Date.now())}catch(e){}location.reload()}}}catch(e){}}
+setTimeout(checkUpd,800);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 }
 </script>
 </body></html>
