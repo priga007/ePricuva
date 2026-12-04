@@ -168,7 +168,8 @@ label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 #printArea{display:none}
 /* iPhone aplikacija */
 @media(max-width:620px){.top{flex-direction:column;align-items:flex-start;gap:8px;padding-bottom:12px}.top h1{font-size:28px}.pill{white-space:normal}}
-.wrap{padding-top:calc(14px + env(safe-area-inset-top))}
+.wrap{padding-top:calc(34px + env(safe-area-inset-top))}
+html,body{overflow-x:hidden}.card,.rep,.glass{min-width:0;max-width:100%}.rep .tw{max-width:100%}
 .toast{top:calc(10px + env(safe-area-inset-top))}
 button,a,.m{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){input,select,textarea,.i{font-size:16px!important}}
@@ -407,7 +408,7 @@ function repHTML(){
   const ex=exps().filter(e=>(e.date||'').startsWith(year+'-')).sort((a,b)=>a.date.localeCompare(b.date));
   const cell=(a,k)=>{if(k<aptStart(a))return '<td>·</td>';const p=paid(a.id,k),f=feeFor(k);if(p+0.001>=f&&p>0)return '<td class="pos">✓</td>';if(p>0)return `<td>${eur(p)}</td>`;return isLate(k)?'<td class="neg">✗</td>':(k===collectM()?'<td>…</td>':'<td></td>')};
   return `<div class="rep"><div class="rh"><div><h1>${esc(c.building)}</h1><div style="font-size:12px;color:#6b768a;font-weight:600">Izvještaj o pričuvi za ${year}. godinu</div></div><div style="text-align:right;font-size:12px;color:#6b768a">Stanje na dan<br><b style="font-size:14px;color:#111b31">${esc(fmtD(todayD()))}</b></div></div>
-  <table><tr><td>Stanje blagajne</td><td class="r"><b>${eur(t.bal)}</b></td><td>Ukupne uplate</td><td class="r">${eur(t.inc)}</td></tr><tr><td>Dug (rok prošao)</td><td class="r ${t.debt>0?'neg':''}"><b>${eur(t.debt)}</b></td><td>Ukupni troškovi</td><td class="r">${eur(t.ex)}</td></tr></table>
+  <table class="sumt"><tr><td>Stanje blagajne</td><td class="r"><b>${eur(t.bal)}</b></td></tr><tr><td>Ukupne uplate</td><td class="r">${eur(t.inc)}</td></tr><tr><td>Ukupni troškovi</td><td class="r">${eur(t.ex)}</td></tr><tr><td>Dug (rok prošao)</td><td class="r ${t.debt>0?'neg':''}"><b>${eur(t.debt)}</b></td></tr></table>
   <h4>Uplate po mjesecima (✓ plaćeno, ✗ dug, … u roku)</h4><div class="tw"><table class="mx"><tr><th>Stan</th>${ks.map((k,i)=>`<th>${MS[i]}</th>`).join('')}</tr>${rows.map(r=>`<tr><td><b>${esc(r.a.name)}</b></td>${ks.map(k=>cell(r.a,k)).join('')}</tr>`).join('')}</table></div>
   <h4>Dužnici</h4>${rows.some(r=>r.i.debt>0)?`<table><tr><th>Stan</th><th>Neplaćeni mjeseci</th><th class="r">Dug</th></tr>${rows.filter(r=>r.i.debt>0).map(r=>`<tr><td><b>${esc(r.a.name)}</b></td><td style="white-space:normal">${r.i.lateMonths.map(k=>esc(mName(k))).join(', ')}</td><td class="r neg"><b>${eur(r.i.debt)}</b></td></tr>`).join('')}</table>`:'<p>Nema dužnika ✅</p>'}
   <h4>Troškovi ${year}.</h4>${ex.length?`<table><tr><th>Datum</th><th>Opis</th><th class="r">Iznos</th></tr>${ex.map(e=>`<tr><td>${esc(fmtD(e.date))}</td><td style="white-space:normal">${esc(e.desc)} <span style="color:#6b768a">(${esc(e.category)})</span></td><td class="r">${eur(e.amount)}</td></tr>`).join('')}</table>`:'<p>Nema troškova.</p>'}
@@ -612,7 +613,7 @@ function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'al
 function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
 applyTema(getTema());
 
-const APPV='2026-12-04 21:30';
+const APPV='2026-12-04 21:45';
 async function checkUpd(){if(location.protocol!=='https:'||!navigator.onLine)return;try{const u=location.pathname.endsWith('/')?location.pathname+'index.html':location.pathname;const r=await fetch(u,{cache:'reload'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('ep-upd')||0}catch(e){}if(Date.now()-last>60000){try{sessionStorage.setItem('ep-upd',Date.now())}catch(e){}location.reload()}}}catch(e){}}
 setTimeout(checkUpd,800);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="tema"]');if(!el)return;setTema(el.dataset.t);render()});
