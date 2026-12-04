@@ -268,7 +268,7 @@ function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'al
 function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
 applyTema(getTema());
 
-const APPV='2026-12-04 21:30';
+const APPV='2026-12-04 21:45';
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -452,7 +452,7 @@ izvjestaj(){
  return `
  <p class="hd" style="margin-top:8px">Uključi u izvještaj</p><div class="g">${o.map(([k,l])=>`<button class="row" data-rep="${k}" role="switch" aria-checked="${!!S.repSel[k]}"><span class="grow">${l}</span><span class="sw-i ${S.repSel[k]?'on':''}"></span></button>`).join('')}</div>
  <div class="actions"><button class="btnp" data-a="pdf">${I.doc}Spremi PDF</button><button class="btnt" data-a="shareRep">${I.send}Pošalji tekst</button></div>
- <p class="cap">PDF: dodirni <b>Spremi PDF</b> i u prozoru za ispis dodirni ikonu za dijeljenje (gore) — pa WhatsApp, Viber, e-mail ili Spremi u Datoteke.</p>
+ <p class="cap"><b>Spremi PDF</b> otvara izbornik za dijeljenje: Spremi u Datoteke, WhatsApp, Viber, e-mail ili Ispis.</p>
  <p class="hd">Pregled</p><div class="paper"><div class="doc">${docHTML()}</div></div>`},
 trazi(){
  return `<label class="search">${I.search}<input id="q" type="search" placeholder="Pretraži" value="${E(qv)}" autocomplete="off" enterkeyhint="search"></label><div id="res">${searchRes()}</div>`},
@@ -507,6 +507,91 @@ function textRep(which){
  if(r.kon&&S.contacts.length){L.push('','📞 KONTAKTI');S.contacts.forEach(c=>L.push(`${c.n}: ${c.p}`))}
  return L.join('\n').trim();
 }
+/* vlastiti PDF: crtanje na canvas (sistemski font, hrvatska slova) + slaganje u PDF */
+function buildPdfPages(){
+ const K2=2.5,PW=595.28,PH=841.89,M=40,CW=PW-2*M,BOT=PH-50,ACC='#007AFF',MUT='#8a8a8e',LINE='#e5e5ea';
+ const FONT='-apple-system,"SF Pro Text",Inter,"Helvetica Neue",Roboto,Arial,sans-serif';
+ const pages=[];let cx,y=M;
+ const newPage=()=>{const c=document.createElement('canvas');c.width=Math.round(PW*K2);c.height=Math.round(PH*K2);cx=c.getContext('2d');cx.scale(K2,K2);cx.fillStyle='#fff';cx.fillRect(0,0,PW,PH);pages.push(c);y=M};
+ const font=(sz,w)=>{cx.font=`${w||400} ${sz}px ${FONT}`};
+ const T=(s,x,yy,sz,w,col,al)=>{font(sz,w);cx.fillStyle=col||'#111';cx.textAlign=al||'left';cx.fillText(String(s),x,yy)};
+ const tw=(s,sz,w)=>{font(sz,w);return cx.measureText(String(s)).width};
+ const wrap=(s,mw,sz,w)=>{font(sz,w);const out=[];String(s??'').split('\n').forEach(par=>{let line='';par.split(/\s+/).filter(Boolean).forEach(wd=>{const t=line?line+' '+wd:wd;if(cx.measureText(t).width>mw&&line){out.push(line);line=wd}else line=t});out.push(line)});return out.length?out:['']};
+ const dot=(x,yy,c,r)=>{cx.fillStyle=c;cx.beginPath();cx.arc(x,yy,r||3.2,0,7);cx.fill()};
+ const ring=(x,yy,r)=>{cx.strokeStyle='#8a8a8e';cx.lineWidth=.9;cx.beginPath();cx.arc(x,yy,r,0,7);cx.stroke()};
+ const hline=(yy,c,wd)=>{cx.strokeStyle=c||LINE;cx.lineWidth=wd||.5;cx.beginPath();cx.moveTo(M,yy);cx.lineTo(M+CW,yy);cx.stroke()};
+ const rrect=(x,yy,w,h,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(x+r,yy);cx.arcTo(x+w,yy,x+w,yy+h,r);cx.arcTo(x+w,yy+h,x,yy+h,r);cx.arcTo(x,yy+h,x,yy,r);cx.arcTo(x,yy,x+w,yy,r);cx.fill()};
+ const ensure=h=>{if(y+h>BOT){newPage();return true}return false};
+ newPage();
+ // zaglavlje
+ const now=new Date();
+ rrect(M,y,30,30,7,ACC);cx.fillStyle='#fff';cx.beginPath();cx.moveTo(M+15,y+6.5);cx.lineTo(M+25,y+15);cx.lineTo(M+22.5,y+15);cx.lineTo(M+22.5,y+23.5);cx.lineTo(M+7.5,y+23.5);cx.lineTo(M+7.5,y+15);cx.lineTo(M+5,y+15);cx.closePath();cx.fill();
+ T('Obiteljska ploča',M+40,y+14,17,700);T(`Pregled · ${cap(DN[now.getDay()])}, ${fd(TODAY)} ${now.getFullYear()}.`,M+40,y+27,9,400,'#666');
+ let rx=M+CW;[...S.members].reverse().forEach(m=>{const w=tw(m.name,8.5);T(m.name,rx,y+18,8.5,400,'#555','right');dot(rx-w-6,y+15,col(m.c),3);rx-=w+18});
+ y+=40;hline(y,ACC,1.6);y+=6;
+ const section=t=>{ensure(48);y+=20;cx.fillStyle=ACC;cx.fillRect(M,y-10,2.6,12.5);T(t,M+8,y,11.5,700);y+=8};
+ const note=t=>{ensure(16);y+=11;T(t,M,y,9.5,400,MUT);y+=4};
+ const table=(cols,rows)=>{
+  const xs=[];let acc=M;cols.forEach(c=>{xs.push(acc);acc+=c.w*CW});
+  const head=()=>{y+=12;cols.forEach((c,i)=>T(c.h.toUpperCase(),c.al==='right'?xs[i]+c.w*CW-4:xs[i]+4,y,7.2,600,MUT,c.al==='right'?'right':'left'));y+=4;hline(y,'#d1d1d6',.8)};
+  ensure(40);head();
+  rows.forEach(r=>{
+   const cells=r.map((v,i)=>{const o=typeof v==='object'&&v?v:{t:v};const pad=(o.dot?11:0)+(o.box?12:0);o.lines=o.box&&!o.t?['']:wrap(o.t??'',cols[i].w*CW-8-pad,9.5,o.b?700:400);o.pad=pad;return o});
+   const h=Math.max(...cells.map(o=>o.lines.length))*12.5+7;
+   if(ensure(h+2))head();
+   cells.forEach((o,i)=>{const c=cols[i],right=c.al==='right';let x=right?xs[i]+c.w*CW-4:xs[i]+4;
+    if(o.box)ring(x+4.5,y+9.5,4.2);
+    if(o.dot)dot(x+3+(o.box?12:0),y+9,o.dot);
+    o.lines.forEach((ln,k)=>T(ln,right?x:x+o.pad,y+12.5+k*12.5,9.5,o.b?700:400,o.c||(o.m?MUT:'#111'),right?'right':'left'))});
+   y+=h;hline(y)});
+ };
+ const r=S.repSel,D=repData();
+ if(r.kal){section('Raspored · sljedećih 14 dana');D.ev.length?table([{h:'Dan',w:.24},{h:'Vrijeme',w:.12},{h:'Događaj',w:.44},{h:'Za koga',w:.2}],D.ev.map(e=>[rel(e.d),e.tm||'—',e.t,mem(e.who)?{t:mName(e.who),dot:col(mem(e.who).c)}:{t:'svi',m:1}])):note('Nema događaja.')}
+ if(r.zad){section('Zadaci');D.tk.length?table([{h:'',w:.05},{h:'Zadatak',w:.5},{h:'Tko',w:.2},{h:'Rok',w:.25}],D.tk.map(t=>[{box:1},t.t+(t.rep?' · '+REPN[t.rep]:''),t.who&&mem(t.who)?{t:mName(t.who),dot:col(mem(t.who).c)}:{t:'bilo tko',m:1},t.due?(t.due<TODAY?{t:'kasni · '+rel(t.due),c:'#d70015',b:1}:rel(t.due)):'—'])):note('Nema aktivnih zadataka.')}
+ if(r.kup){section('Popis za kupovinu · '+D.sh.length);const cats=SHOPCAT.map(c=>[c,D.sh.filter(i=>(SHOPCAT.includes(i.cat)?i.cat:'Ostalo')===c)]).filter(x=>x[1].length);
+  if(!cats.length)note('Popis je prazan.');
+  cats.forEach(([c,l])=>{ensure(34);y+=16;T(c.toUpperCase(),M,y,7.2,600,MUT);y+=3;
+   for(let i=0;i<l.length;i+=2){ensure(17);y+=15;[l[i],l[i+1]].forEach((it,k)=>{if(!it)return;const x=M+k*CW/2;ring(x+4.5,y-3.5,4.2);const ln=wrap(it.t,CW/2-24,10)[0];T(ln,x+14,y,10)})}
+   y+=2})}
+ if(r.jel){section('Jelovnik za tjedan');const w=wdIdx();table([{h:'Dan',w:.2},{h:'Ručak',w:.4},{h:'Večera',w:.4}],DS.map((d,i)=>{const m=S.meals[i]||{};return[{t:d+(i===w?' (danas)':''),b:1,c:i===w?ACC:'#111'},m.l?m.l:{t:'—',m:1},m.d?m.d:{t:'—',m:1}]}))}
+ if(r.dat){section('Važni datumi');D.dt.length?table([{h:'Datum',w:.26},{h:'Što',w:.56},{h:'Za',w:.18,al:'right'}],D.dt.map(x=>{const i=dInfo(x);return[fd(i.n)+' '+i.n.slice(0,4)+'.',x.t+i.s,i.dd===0?{t:'danas',b:1,c:ACC}:i.dd+' d']})):note('Nema upisanih datuma.')}
+ if(r.tro){const tot=D.ex.reduce((s,x)=>s+(+x.a||0),0),[yy,mo]=TODAY.split('-').map(Number);section(`Troškovi · ${MNN[mo-1]} ${yy}.`);
+  ensure(40);y+=14;const k=[['Ukupno',eur(tot)]];if(S.budget){k.push(['Budžet',eur(S.budget)]);k.push([tot>S.budget?'Prekoračeno':'Ostalo',eur(Math.abs(S.budget-tot))])}
+  k.forEach(([l,v],i)=>{T(l,M+i*130,y,8,400,MUT);T(v,M+i*130,y+19,16,700,i===2&&tot>S.budget?'#d70015':'#111')});y+=24;
+  const byC=EXPCAT.map(c=>[c,D.ex.filter(x=>x.cat===c).reduce((s,x)=>s+(+x.a||0),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(byC.length){table([{h:'Kategorija',w:.6},{h:'Iznos',w:.25,al:'right'},{h:'Udio',w:.15,al:'right'}],byC.map(([c,v])=>[{t:c,dot:EXPC[c]},eur(v),Math.round(v/tot*100)+' %']));y+=6;
+   table([{h:'Datum',w:.16},{h:'Opis',w:.46},{h:'Platio/la',w:.18},{h:'Iznos',w:.2,al:'right'}],D.ex.map(x=>[fd(x.d),x.t+' · '+x.cat,mName(x.who),eur(x.a)]))}else note('Ovaj mjesec nema troškova.')}
+ if(r.bil){section('Bilješke');if(!S.notes.length)note('Nema bilješki.');S.notes.forEach(n=>{const ls=wrap(n.t,CW-14,9.5);ensure(ls.length*12.5+10);y+=6;cx.fillStyle='#FFCC00';cx.fillRect(M,y,2.6,ls.length*12.5+2);ls.forEach((l,i)=>T(l,M+10,y+10+i*12.5,9.5));y+=ls.length*12.5+4})}
+ if(r.kon){section('Kontakti');table([{h:'Ime',w:.7},{h:'Broj',w:.3,al:'right'}],[['Hitne službe','112'],['Hitna pomoć','194'],['Policija','192'],['Vatrogasci','193']].concat(S.contacts.map(c=>[c.n,c.p])).map(([n,p])=>[n,{t:p,b:1}]))}
+ // podnožje
+ pages.forEach((c,i)=>{cx=c.getContext('2d');cx.strokeStyle='#ddd';cx.lineWidth=.5;cx.beginPath();cx.moveTo(M,PH-34);cx.lineTo(M+CW,PH-34);cx.stroke();
+  T('Obiteljska ploča · izrađeno '+fd(TODAY)+' '+now.getFullYear()+'. u '+pad(now.getHours())+':'+pad(now.getMinutes()),M,PH-22,7.5,400,'#999');T('Stranica '+(i+1)+' / '+pages.length,M+CW,PH-22,7.5,400,'#999','right')});
+ return{pages,PW,PH};
+}
+function pdfBlob(){
+ const{pages,PW,PH}=buildPdfPages(),enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length};
+ const obj=(id,fn)=>{offs[id]=len;push(id+' 0 obj\n');fn();push('\nendobj\n')};
+ const n=pages.length;
+ push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));
+ obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>push('<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>(4+3*i)+' 0 R').join(' ')+'] >>'));
+ obj(3,()=>push('<< /Title (Obiteljska ploca - pregled) /Producer (Obiteljska ploca) >>'));
+ pages.forEach((c,i)=>{const p=4+3*i,b64=c.toDataURL('image/jpeg',.9).split(',')[1],bin=atob(b64),jpg=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)jpg[k]=bin.charCodeAt(k);
+  const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+  obj(p,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`));
+  obj(p+1,()=>{push(`<< /Length ${cs.length} >>\nstream\n`);push(cs);push('\nendstream')});
+  obj(p+2,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);push('\nendstream')})});
+ const tot=4+3*n,xr=len;let x='xref\n0 '+tot+'\n0000000000 65535 f \n';for(let i=1;i<tot;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ push(x+'trailer\n<< /Size '+tot+' /Root 1 0 R /Info 3 0 R >>\nstartxref\n'+xr+'\n%%EOF\n');
+ return new Blob(parts,{type:'application/pdf'});
+}
+let lastPdf=null;
+function sharePdf(file){
+ if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Obiteljska ploča – pregled'}).catch(e=>{if(e&&e.name==='AbortError')return;lastPdf=file;const t=$('#toast');t.className='';t.innerHTML='<span>PDF je spreman</span><button data-a="sharePdf">Podijeli</button>';requestAnimationFrame(()=>t.classList.add('show'));clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),8000)});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+
 let qv='';
 function searchRes(){
  const q=qv.trim().toLowerCase();if(q.length<2)return '<p class="cap">Upiši barem dva slova.</p>';
@@ -620,7 +705,8 @@ const A={
  imp(){importText($('#imp').value)},
  shareView(){const k=SHARE[view];shareText(TITLE[view],textRep(k))},
  shareRep(){if(!Object.values(S.repSel).some(Boolean)){toast('Odaberi barem jedan dio',false);return}shareText('Obiteljska ploča',textRep())},
- pdf(){if(!Object.values(S.repSel).some(Boolean)){toast('Odaberi barem jedan dio',false);return}$('#print').innerHTML=docHTML();const t=document.title;document.title='Obitelj-pregled-'+TODAY;try{window.print()}catch(e){toast('Ispis nije dostupan — otvori u Safariju',false)}setTimeout(()=>{document.title=t},1500)},
+ pdf(){if(!Object.values(S.repSel).some(Boolean)){toast('Odaberi barem jedan dio',false);return}let f;try{f=new File([pdfBlob()],'Obitelj-pregled-'+TODAY+'.pdf',{type:'application/pdf'})}catch(e){toast('PDF nije uspio',false);return}sharePdf(f)},
+ sharePdf(){if(lastPdf)sharePdf(lastPdf);$('#toast').classList.remove('show')},
  async sendData(){const name='obitelj-podaci-'+TODAY+'.json';try{const f=new File([JSON.stringify(S)],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Obiteljska ploča – podaci'});return}}catch(e){if(e&&e.name==='AbortError')return}A.dl()}
 };
 function importText(txt){try{const j=JSON.parse(txt);if(!j||!j.v||!Array.isArray(j.members))throw 0;act(()=>{S=migrate(j)},'Podaci uvezeni')}catch(e){toast('To nisu ispravni podaci',false)}}
