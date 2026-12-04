@@ -18,13 +18,13 @@
 :root{color-scheme:light dark;
 --bg:#F2F2F7;--card:#FFFFFF;--card2:#FFFFFF;--fill3:rgba(118,118,128,.12);--fill:rgba(120,120,128,.16);
 --ink:#000;--mut:rgba(60,60,67,.6);--mut3:rgba(60,60,67,.3);--sep:rgba(60,60,67,.29);
---bar:rgba(249,249,249,.94);--knock:#F9F9F9;
+--bar:#F9F9F9;--knock:#F9F9F9;
 --acc:#007AFF;--red:#FF3B30;--green:#34C759;--orange:#FF9500;--pink:#FF2D55;--purple:#AF52DE;--gray:#8E8E93;
 --safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root{
 --bg:#000;--card:#1C1C1E;--card2:#2C2C2E;--fill3:rgba(118,118,128,.24);--fill:rgba(120,120,128,.32);
 --ink:#fff;--mut:rgba(235,235,245,.6);--mut3:rgba(235,235,245,.3);--sep:rgba(84,84,88,.65);
---bar:rgba(22,22,23,.94);--knock:#161617;
+--bar:#161617;--knock:#161617;
 --acc:#0A84FF;--red:#FF453A;--green:#30D158;--orange:#FF9F0A;--pink:#FF375F;--purple:#BF5AF2;--gray:#8E8E93}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -36,14 +36,13 @@ a{color:var(--acc);text-decoration:none}
 
 /* navigacijska traka s velikim naslovom */
 .nav{position:sticky;top:0;z-index:20;padding-top:var(--safeT);background:var(--bg)}
-.nav::after{content:"";position:absolute;left:0;right:0;bottom:-.5px;height:.5px;background:var(--sep);opacity:0;transition:opacity .2s}
-.nav.scrolled{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.nav.scrolled{background:color-mix(in srgb,var(--bar) 75%,transparent)}}
+.nav::after{content:"";position:absolute;left:0;right:0;bottom:-.5px;height:.5px;background:var(--sep);opacity:0}
+.nav.scrolled{background:var(--bar)}
 .nav.scrolled::after{opacity:1}
 .navrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:44px;padding:0 8px}
 .nl{display:flex;justify-self:start}
-.ntitle{font-size:17px;font-weight:600;letter-spacing:-.43px;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
-.nav.scrolled .ntitle{opacity:1}
+.ntitle{font-size:17px;font-weight:600;letter-spacing:-.43px;visibility:hidden;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+.nav.scrolled .ntitle{visibility:visible}
 .back{display:flex;align-items:center;font-size:17px;height:44px;padding-right:8px;color:var(--acc)}
 .back svg{width:24px;height:24px;margin-right:-1px}
 .navbtns{display:flex;justify-self:end}
@@ -55,7 +54,6 @@ main{padding:0 16px calc(var(--safeB) + 100px);max-width:720px;margin:0 auto}
 
 /* tab traka */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 var(--safeB);height:calc(49px + var(--safeB));background:var(--bar);box-shadow:0 -.5px 0 var(--sep)}
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabbar{background:color-mix(in srgb,var(--bar) 75%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;line-height:12px;font-weight:500;letter-spacing:.1px;color:var(--gray);position:relative;padding-top:2px}
 .tabbar svg{width:28px;height:28px}
 .tabbar a.on{color:var(--acc)}
