@@ -52,6 +52,16 @@ a{color:var(--acc);text-decoration:none}
 .lt{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.37px;margin:0;padding:2px 16px 8px}
 main{padding:0 16px calc(var(--safeB) + 100px);max-width:720px;margin:0 auto}
 
+
+/* zaglavlje bez ljepljive trake: iOS sam zamagljuje vrh ekrana */
+.hdr{padding-top:calc(var(--safeT) + 18px)}
+.backrow{padding:0 8px;margin:-6px 0 2px}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:12px}
+.trow .lt{padding-bottom:8px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .navbtns{gap:10px;margin-bottom:6px}
+.trow .plus{width:40px;height:40px;border-radius:50%;background:var(--fill3)}
+.trow .plus svg{width:21px;height:21px}
+
 /* tab traka */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 var(--safeB);height:calc(49px + var(--safeB));background:var(--bar);box-shadow:0 -.5px 0 var(--sep)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;line-height:12px;font-weight:500;letter-spacing:.1px;color:var(--gray);position:relative;padding-top:2px}
@@ -247,7 +257,18 @@ textarea.code{width:100%;min-height:110px;border:0;border-radius:10px;background
 <script>
 {
 const K='obiteljska-ploca';
-const APPV='2026-12-04 21:00';
+/* izgled: automatski / svijetlo / tamno (pamti se na ovom uređaju) */
+const TEMA_K='obitelj-tema';const TR=[];
+for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs)if(r.media&&/prefers-color-scheme/.test(r.media.mediaText))TR.push([r,r.media.mediaText])}
+const TM=[...document.querySelectorAll('meta[name="theme-color"]')].map(x=>[x,x.getAttribute('media')||'']);
+function getTema(){try{return localStorage.getItem(TEMA_K)||'auto'}catch(e){return 'auto'}}
+function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'all':'not all');
+ TR.forEach(([r,o])=>{try{r.media.mediaText=f(o)}catch(e){}});TM.forEach(([x,o])=>x.setAttribute('media',f(o)));
+ document.documentElement.style.colorScheme=m==='auto'?'':m}
+function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
+applyTema(getTema());
+
+const APPV='2026-12-04 21:30';
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -393,6 +414,7 @@ vise(){
  return `<div class="g" style="margin-top:6px">${r('izvjestaj','doc','#FF5E3A','Izvještaj i PDF','Spremi ili pošalji pregled')}${r('trazi','search','#5856D6','Pretraga','Traži po svemu')}</div>
  <div class="g" style="margin-top:22px">${r('datumi','gift','#FF2D55','Važni datumi','Rođendani, godišnjice, rokovi')}${r('obroci','fork','#FF9500','Jelovnik','Ručak i večera za tjedan')}${r('troskovi','euro','#34C759','Troškovi','Ovaj mjesec: '+eur(mt))}${r('biljeske','note','#FFCC00','Bilješke',S.notes.length+' bilješki')}</div>
  <div class="g" style="margin-top:22px">${r('kontakti','phone','#FF3B30','Kontakti i hitni brojevi')}${r('clanovi','people','#007AFF','Obitelj',S.members.map(m=>E(m.name)).join(', '))}${r('kopija','save','#8E8E93','Podaci i prijenos','Pošalji na drugi mobitel, kopija')}</div>
+ <p class="hd">Izgled</p><div class="seg" style="margin-top:0">${[['auto','Automatski'],['light','Svijetlo'],['dark','Tamno']].map(([k,l])=>`<button class="${getTema()===k?'on':''}" data-tema="${k}">${l}</button>`).join('')}</div><p class="cap" style="margin-top:0">Automatski prati postavku iPhonea (Zaslon i svjetlina).</p>
  ${S.sample?'<p class="cap" style="margin-top:22px">U aplikaciji su primjeri podataka. Obriši ih kad počneš unositi svoje.</p>':''}
  <button class="btnw red" data-a="reset" style="margin-top:${S.sample?10:22}px">${armed?'Sigurno? Dodirni ponovno':'Obriši sve podatke'}</button>
  <p class="cap">Članovi obitelji ostaju, sve ostalo se briše.</p><p class="cap" style="text-align:center;margin-top:24px">Obiteljska ploča · verzija ${APPV.slice(8,10)}.${APPV.slice(5,7)}. ${APPV.slice(11)}</p>`},
@@ -504,7 +526,7 @@ function render(){
  const add=ADD[view]?`<button class="plus" data-a="add" aria-label="Dodaj">${I.plus}</button>`:'';
  const shr=SHARE[view]?`<button class="plus" data-a="shareView" aria-label="Pošalji">${I.share}</button>`:'';
  const over=view==='danas'?`<div class="over">${DN[new Date().getDay()]}, ${fd(TODAY)}</div>`:'';
- $('#app').innerHTML=`<header class="nav" id="nav"><div class="navrow"><div class="nl">${back}</div><div class="ntitle">${TITLE[view]}</div><div class="navbtns">${shr}${add}</div></div></header>${over}<h1 class="lt">${TITLE[view]}</h1>
+ $('#app').innerHTML=`<header class="hdr">${back?`<div class="backrow">${back}</div>`:''}${over}<div class="trow"><h1 class="lt">${TITLE[view]}</h1><div class="navbtns">${shr}${add}</div></div></header>
  <main>${storeOK?'':'<div class="warn">Ovaj preglednik ne dopušta spremanje. Otvori aplikaciju u Safariju (ne u pregledu datoteke) da bi se podaci čuvali.</div>'}${V[view]()}</main>`;
  const openSh=S.shop.filter(i=>!i.done).length, dueT=S.tasks.filter(t=>!t.done&&t.due&&t.due<=TODAY).length;
  const tabs=[['danas','Danas','home'],['kupovina','Kupovina','cart',openSh],['zadaci','Zadaci','check',dueT],['kalendar','Kalendar','cal'],['vise','Više','more']];
@@ -609,6 +631,7 @@ document.addEventListener('click',e=>{
  const nw=e.target.closest('[data-new]');if(nw){openSheet(nw.dataset.new);return}
  const cp=e.target.closest('[data-chip]');if(cp){const h=S.hist[cp.dataset.chip];if(h)act(()=>{S.shop.push({id:uid(),t:h.t,cat:h.cat||'Ostalo',done:false});h.n++},h.t+' dodano');return}
  const rp=e.target.closest('[data-rep]');if(rp){S.repSel[rp.dataset.rep]=S.repSel[rp.dataset.rep]?0:1;save();const y=scrollY;render();scrollTo(0,y);return}
+ const tm=e.target.closest('[data-tema]');if(tm){setTema(tm.dataset.tema);render();return}
  const dy=e.target.closest('[data-day]');if(dy){selDay=dy.dataset.day===selDay?'':dy.dataset.day;render()}
 });
 document.addEventListener('change',e=>{

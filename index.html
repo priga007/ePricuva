@@ -428,6 +428,8 @@ function vPostavke(){const c=C();
   <p class="small muted">${S.exportedAt?'Zadnje spremanje: '+esc(new Date(S.exportedAt).toLocaleString('hr-HR')):'Još nije spremano.'} Može se učitati i backup iz stare ePričuve.</p></div>
   <div class="glass card"><h2 style="margin-bottom:6px">🔒 PIN zaštita</h2><p class="small muted" style="margin-top:0">${getPin()?'PIN je uključen. Traži se pri otvaranju i kad se vratiš u aplikaciju nakon više od minute.':'Uključi PIN da nitko tko uzme tvoj mobitel ne može vidjeti ni mijenjati podatke. PIN vrijedi samo na ovom uređaju.'}</p>
    <div class="row">${getPin()?'<button class="btn ghost" data-a="pinChange">Promijeni PIN</button><button class="btn danger" data-a="pinOff">Isključi PIN</button>':'<button class="btn" data-a="pinSet">Uključi PIN</button>'}</div></div>
+  <div class="glass card"><h2 style="margin-bottom:6px">🌓 Izgled</h2><p class="small muted" style="margin-top:0">Automatski prati postavku mobitela (Zaslon i svjetlina). Vrijedi samo na ovom uređaju.</p>
+   <div class="row">${[['auto','Automatski'],['light','☀️ Svijetlo'],['dark','🌙 Tamno']].map(([k,l])=>`<button class="btn ${getTema()===k?'':'ghost'}" data-a="tema" data-t="${k}">${l}</button>`).join('')}</div></div>
   <div class="glass card"><h2 style="margin-bottom:12px">🏢 Zgrada</h2><div class="fg">
    <div class="full"><label class="f">Naziv zgrade</label><input class="i" data-c="building" value="${esc(c.building)}"></div>
    <div><label class="f">Pričuva se vodi od mjeseca</label><select class="i" data-c="start">${range(addM(curM(),-120),addM(curM(),12)).map(k=>`<option value="${k}" ${k===c.start?'selected':''}>${esc(mName(k))}</option>`).join('')}</select></div>
@@ -599,6 +601,21 @@ $('lockForgot').onclick=()=>{if(!lk.forgot){lk.forgot=1;$('lockS').textContent='
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(getPin()&&!lk.mode&&Date.now()-hiddenAt>60000)showLock('unlock')});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
   if(a==='pinSet')showLock('set1');else if(a==='pinChange')showLock('verify','change');else if(a==='pinOff')showLock('verify','off')});
+/* izgled: automatski / svijetlo / tamno (pamti se na ovom uređaju) */
+const TEMA_K='epricuva-tema';const TR=[];
+for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs)if(r.media&&/prefers-color-scheme/.test(r.media.mediaText))TR.push([r,r.media.mediaText])}
+const TM=[...document.querySelectorAll('meta[name="theme-color"]')].map(x=>[x,x.getAttribute('media')||'']);
+function getTema(){try{return localStorage.getItem(TEMA_K)||'auto'}catch(e){return 'auto'}}
+function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'all':'not all');
+ TR.forEach(([r,o])=>{try{r.media.mediaText=f(o)}catch(e){}});TM.forEach(([x,o])=>x.setAttribute('media',f(o)));
+ document.documentElement.style.colorScheme=m==='auto'?'':m}
+function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
+applyTema(getTema());
+
+const APPV='2026-12-04 21:30';
+async function checkUpd(){if(location.protocol!=='https:'||!navigator.onLine)return;try{const u=location.pathname.endsWith('/')?location.pathname+'index.html':location.pathname;const r=await fetch(u,{cache:'reload'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('ep-upd')||0}catch(e){}if(Date.now()-last>60000){try{sessionStorage.setItem('ep-upd',Date.now())}catch(e){}location.reload()}}}catch(e){}}
+setTimeout(checkUpd,800);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
+document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="tema"]');if(!el)return;setTema(el.dataset.t);render()});
 load();render();if(toastLater)toast(toastLater);if(getPin())showLock('unlock');
 </script>
 </body>
