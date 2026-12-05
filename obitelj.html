@@ -81,7 +81,12 @@ main{padding:0 16px calc(var(--safeB) + 100px);max-width:720px;margin:0 auto}
 /* okvir aplikacije: skrola se samo sadržaj, trake stoje (izbjegava grešku iOS-a s trakom na sredini) */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #app{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
-.statusbg{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:25;pointer-events:none}
+.statusbg{position:fixed;top:0;left:0;right:0;height:calc(var(--safeT) + 22px);background:linear-gradient(var(--bg) calc(100% - 22px),color-mix(in srgb,var(--bg) 0%,transparent));z-index:25;pointer-events:none}
+/* popravak za grešku iOS-a: aplikacija s početnog zaslona dobije prenisku visinu ekrana */
+html.vpfix #app{bottom:auto;height:var(--H)}
+html.vpfix .tabbar{bottom:auto;top:calc(var(--H) - 49px - var(--safeB))}
+html.vpfix .sw{bottom:auto;height:var(--H)}
+html.vpfix #toast{bottom:auto;top:calc(var(--H) - var(--safeB) - 112px)}
 /* tab traka */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 var(--safeB);height:calc(49px + var(--safeB));background:var(--bar);box-shadow:0 -.5px 0 var(--sep)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;line-height:12px;font-weight:500;letter-spacing:.1px;color:var(--gray);position:relative;padding-top:2px}
@@ -278,6 +283,13 @@ textarea.code{width:100%;min-height:110px;border:0;border-radius:10px;background
 <script>
 {
 const K='obiteljska-ploca';
+/* izmjeri stvarnu visinu ekrana (iOS greška: visina umanjena za traku sa satom, a env(safe-area-inset-top)=0) */
+function fixVP(){const r=document.documentElement,st=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,portrait=innerWidth<innerHeight;
+ const gap=Math.round(screen.height-innerHeight);
+ if(st&&portrait&&gap>20&&gap<120){r.classList.add('vpfix');r.style.setProperty('--H',screen.height+'px');r.style.setProperty('--safeT',`max(env(safe-area-inset-top, 0px), ${gap}px)`)}
+ else{r.classList.remove('vpfix');r.style.removeProperty('--H');r.style.removeProperty('--safeT')}}
+fixVP();addEventListener('orientationchange',()=>setTimeout(fixVP,400));
+
 /* izgled: automatski / svijetlo / tamno (pamti se na ovom uređaju) */
 const TEMA_K='obitelj-tema';const TR=[];
 for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs)if(r.media&&/prefers-color-scheme/.test(r.media.mediaText))TR.push([r,r.media.mediaText])}
@@ -289,7 +301,7 @@ function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'al
 function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
 applyTema(getTema());
 
-const APPV='2026-12-05 08:45';
+const APPV='2026-12-05 11:30';
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
