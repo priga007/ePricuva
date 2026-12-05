@@ -28,6 +28,8 @@
 --acc:#0A84FF;--red:#FF453A;--green:#30D158;--orange:#FF9F0A;--pink:#FF375F;--purple:#BF5AF2;--gray:#8E8E93}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
+/* pojas ispod aplikacije (koji iOS ne crta) dobiva boju donje trake */
+html{background:var(--bg)}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro",Inter,"Helvetica Neue",Roboto,system-ui,sans-serif;font-size:17px;line-height:22px;letter-spacing:-.43px;-webkit-font-smoothing:antialiased;overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
 input,textarea,.doc,.code{-webkit-user-select:text;user-select:text}
 button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -79,8 +81,7 @@ main{padding:0 16px calc(var(--safeB) + 100px);max-width:720px;margin:0 auto}
 .advbig{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#C41E3A,#8E1428);color:#fff;display:grid;place-items:center;font-size:36px;font-weight:700;margin:6px auto 14px}
 .advtxt{font-size:22px;line-height:28px;font-weight:700;letter-spacing:.35px;text-align:center;margin:0 8px 18px}
 /* okvir aplikacije: skrola se samo sadržaj, trake stoje (izbjegava grešku iOS-a s trakom na sredini) */
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-#app{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+html{overscroll-behavior-y:none}
 .statusbg{position:fixed;top:0;left:0;right:0;height:calc(var(--safeT) + 22px);background:linear-gradient(var(--bg) calc(100% - 22px),color-mix(in srgb,var(--bg) 0%,transparent));z-index:25;pointer-events:none}
 /* popravak za grešku iOS-a: aplikacija s početnog zaslona dobije prenisku visinu ekrana */
 
@@ -283,7 +284,7 @@ const K='obiteljska-ploca';
 /* izmjeri stvarnu visinu ekrana (iOS greška: visina umanjena za traku sa satom, a env(safe-area-inset-top)=0) */
 function fixVP(){const r=document.documentElement,st=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,portrait=innerWidth<innerHeight;
  const gap=Math.round(screen.height-innerHeight);
- if(st&&portrait&&gap>20&&gap<140){r.classList.add('vpfix');r.style.setProperty('--safeT',`max(env(safe-area-inset-top, 0px), ${Math.min(gap,70)}px)`);r.style.setProperty('--safeB','0px')}
+ if(false&&st&&portrait&&gap>20&&gap<140){r.classList.add('vpfix');r.style.setProperty('--safeT',`max(env(safe-area-inset-top, 0px), ${Math.min(gap,70)}px)`);r.style.setProperty('--safeB','0px')}
  else{r.classList.remove('vpfix');r.style.removeProperty('--safeT');r.style.removeProperty('--safeB')}}
 fixVP();addEventListener('orientationchange',()=>setTimeout(fixVP,400));
 
@@ -298,7 +299,7 @@ function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'al
 function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
 applyTema(getTema());
 
-const APPV='2026-12-05 11:40';
+const APPV='2026-12-05 12:00';
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -709,10 +710,13 @@ function render(){
  const tabs=[['danas','Danas','home'],['kupovina','Kupovina','cart',openSh],['zadaci','Zadaci','check',dueT],['kalendar','Kalendar','cal'],['vise','Više','more']];
  const curRoot=root?view:'vise';
  $('#tabbar').innerHTML=tabs.map(([k,l,i,b])=>`<a href="#${k}" class="${k===curRoot?'on':''}"${k===curRoot?' aria-current="page"':''}>${I[i]}${l}${b?`<span class="bd">${b}</span>`:''}</a>`).join('');
- onScroll();
+ onScroll();fixBars();
 }
 function onScroll(){}
-const toTop=()=>{const a=$('#app');if(a)a.scrollTop=0};
+const toTop=()=>scrollTo(0,0);
+/* iOS ponekad nakon promjene sadržaja krivo postavi traku na dnu: natjeraj ga da je ponovno postavi */
+function fixBars(){requestAnimationFrame(()=>{const t=$('#tabbar'),y=scrollY;if(t){t.style.transform='translateZ(0)';void t.offsetHeight;t.style.transform=''}if(y>0){scrollTo(0,y+1);scrollTo(0,y)}})}
+addEventListener('pageshow',fixBars);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fixBars()});
 
 /* obrasci (sheet) */
 const SC={
