@@ -78,6 +78,10 @@ main{padding:0 16px calc(var(--safeB) + 100px);max-width:720px;margin:0 auto}
 @keyframes pulse{50%{transform:scale(1.04)}}
 .advbig{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,#C41E3A,#8E1428);color:#fff;display:grid;place-items:center;font-size:36px;font-weight:700;margin:6px auto 14px}
 .advtxt{font-size:22px;line-height:28px;font-weight:700;letter-spacing:.35px;text-align:center;margin:0 8px 18px}
+/* okvir aplikacije: skrola se samo sadržaj, trake stoje (izbjegava grešku iOS-a s trakom na sredini) */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.statusbg{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:25;pointer-events:none}
 /* tab traka */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 var(--safeB);height:calc(49px + var(--safeB));background:var(--bar);box-shadow:0 -.5px 0 var(--sep)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;line-height:12px;font-weight:500;letter-spacing:.1px;color:var(--gray);position:relative;padding-top:2px}
@@ -266,6 +270,7 @@ textarea.code{width:100%;min-height:110px;border:0;border-radius:10px;background
 </style></head>
 <body>
 <div id="app"></div>
+<div class="statusbg"></div>
 <nav class="tabbar" id="tabbar"></nav>
 <div class="sw" id="sw"><div class="scrim" data-a="close"></div><div class="sheet" id="sheet"></div></div>
 <div id="toast" role="status"></div>
@@ -284,7 +289,7 @@ function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'al
 function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
 applyTema(getTema());
 
-const APPV='2026-12-04 22:00';
+const APPV='2026-12-05 08:45';
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -697,8 +702,8 @@ function render(){
  $('#tabbar').innerHTML=tabs.map(([k,l,i,b])=>`<a href="#${k}" class="${k===curRoot?'on':''}"${k===curRoot?' aria-current="page"':''}>${I[i]}${l}${b?`<span class="bd">${b}</span>`:''}</a>`).join('');
  onScroll();
 }
-function onScroll(){const n=$('#nav');if(n)n.classList.toggle('scrolled',scrollY>44)}
-addEventListener('scroll',onScroll,{passive:true});
+function onScroll(){}
+const toTop=()=>{const a=$('#app');if(a)a.scrollTop=0};
 
 /* obrasci (sheet) */
 const SC={
@@ -760,7 +765,7 @@ document.addEventListener('submit',e=>{
  save();closeSheet();if(goTrip){openTrip(goTrip);toast('Putovanje dodano – dodaj osnovni popis',false);return}render();toast(id?'Spremljeno':'Dodano',false);
 });
 function openTrip(id){curTrip=id;try{sessionStorage.setItem('obp-trip',id)}catch(e){}if(location.hash==='#putovanje'){pick();render();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});scrollTo(0,0)}else location.hash='putovanje'}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});toTop()}else location.hash='putovanje'}
 function openAdv(n){const al=advAllowed();if(al&&n>al){toast('Strpljenja! Ovaj se otvara '+n+'. prosinca',false);return}
  const sh=$('#sheet');sh.classList.add('short');sheetCtx={kind:'adv',id:n};const done=S.advent.done[n];
  sh.innerHTML=`<div class="grab"></div><div class="shd"><button type="button" data-a="close">Zatvori</button><b>${n}. prosinca</b><span></span></div><div class="advbig">${n}</div><p class="advtxt">${E(advAct(n))}</p>
@@ -821,7 +826,7 @@ document.addEventListener('click',e=>{
  const ed=e.target.closest('[data-edit]');if(ed){const[k,id]=ed.dataset.edit.split(':');openSheet(k,id);return}
  const nw=e.target.closest('[data-new]');if(nw){openSheet(nw.dataset.new);return}
  const cp=e.target.closest('[data-chip]');if(cp){const h=S.hist[cp.dataset.chip];if(h)act(()=>{S.shop.push({id:uid(),t:h.t,cat:h.cat||'Ostalo',done:false});h.n++},h.t+' dodano');return}
- const rp=e.target.closest('[data-rep]');if(rp){S.repSel[rp.dataset.rep]=S.repSel[rp.dataset.rep]?0:1;save();const y=scrollY;render();scrollTo(0,y);return}
+ const rp=e.target.closest('[data-rep]');if(rp){S.repSel[rp.dataset.rep]=S.repSel[rp.dataset.rep]?0:1;save();render();return}
  const tp=e.target.closest('[data-trip]');if(tp){openTrip(tp.dataset.trip);return}
  const ad=e.target.closest('[data-adv]');if(ad){openAdv(+ad.dataset.adv);return}
  const tm=e.target.closest('[data-tema]');if(tm){setTema(tm.dataset.tema);render();return}
@@ -835,7 +840,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){qv=e.target.value;$('#res').innerHTML=searchRes()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sw').classList.contains('open'))closeSheet();if(e.key==='Enter'&&e.target.matches('[data-meal]')){e.preventDefault();const all=[...document.querySelectorAll('[data-meal]')],n=all[all.indexOf(e.target)+1];n?n.focus():e.target.blur()}});
-addEventListener('hashchange',()=>{pick();selDay='';armed=false;closeSheet();render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{pick();selDay='';armed=false;closeSheet();render();toTop()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ymd(new Date())!==TODAY)render()});
 pick();render();
 /* automatsko osvježavanje: provjeri ima li nove verzije na webu */
