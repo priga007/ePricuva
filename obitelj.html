@@ -82,6 +82,8 @@ main{padding:0 16px calc(var(--safeB) + 100px);max-width:720px;margin:0 auto}
 .advtxt{font-size:22px;line-height:28px;font-weight:700;letter-spacing:.35px;text-align:center;margin:0 8px 18px}
 /* okvir aplikacije: skrola se samo sadržaj, trake stoje (izbjegava grešku iOS-a s trakom na sredini) */
 html{overscroll-behavior-y:none}
+/* stranica uvijek malo viša od ekrana: inače iOS aplikaciju s početnog zaslona ne crta do dna */
+body{min-height:calc(100vh + 100px)}
 .statusbg{position:fixed;top:0;left:0;right:0;height:calc(var(--safeT) + 22px);background:linear-gradient(var(--bg) calc(100% - 22px),color-mix(in srgb,var(--bg) 0%,transparent));z-index:25;pointer-events:none}
 /* popravak za grešku iOS-a: aplikacija s početnog zaslona dobije prenisku visinu ekrana */
 
@@ -299,7 +301,7 @@ function applyTema(m){const f=o=>m==='auto'?o:((m==='dark')===/dark/.test(o)?'al
 function setTema(m){try{localStorage.setItem(TEMA_K,m)}catch(e){}applyTema(m)}
 applyTema(getTema());
 
-const APPV='2026-12-05 12:00';
+const APPV='2026-12-05 12:10';
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
