@@ -18,7 +18,7 @@
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
-  .wrap{max-width:720px;margin:0 auto;padding:max(20px, env(safe-area-inset-top)) 16px 56px}
+  .wrap{max-width:720px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 16px 56px}
   h1{margin:0;font-size:28px;line-height:1.15;color:var(--brand)}
   .sub{margin:4px 0 18px;color:var(--muted);font-size:14px}
   .list{display:flex;flex-direction:column;gap:14px}
@@ -32,11 +32,13 @@
   .attach{display:flex;flex-direction:column;gap:8px}
   .attach img{display:block;max-width:100%;border-radius:10px;border:1px solid var(--line)}
   .attach a.file{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);color:var(--brand);font-weight:600;text-decoration:none;align-self:flex-start}
+  .back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 6px -4px;padding:0 4px;color:var(--brand);font-weight:600;text-decoration:none}
   .empty{padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <a class="back" href="index.html">‹ ePričuva</a>
   <h1>Oglasna ploča<br>Augusta Šenoe 1s</h1>
   <p class="sub">Car-Penić · Prigorac · Gvozdanović</p>
   <div id="list" class="list"></div>
